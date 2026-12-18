@@ -295,13 +295,13 @@ const INK = { green: 'text-green', amber: 'text-amber', red: 'text-red' };
   title={`${bag.brand} ${bag.model} — does it fit? — Sizer`}
   description={`${bag.brand} ${bag.model} measures ${dims(bag.external_cm)} cm on the outside and clears ${cov.pass} of ${cov.of} airlines we can answer for.`}
 >
-  <div class="mx-auto max-w-page px-6 pt-6">
+  <div class="mx-auto max-w-page px-6 pt-9">
 
     <p class="text-[0.9375rem] text-muted">
       <a href="/bags/" class="text-blue hover:text-blue-hover hover:underline underline-offset-2">Bags</a> › {bag.brand}
     </p>
 
-    <header class="pt-2 pb-5">
+    <header class="pt-3 pb-8">
       <p class="text-[0.9375rem] text-muted">{record.type}</p>
       <h1 class="mt-1 max-w-[42ch] text-3xl font-bold tracking-tight sm:text-4xl lg:max-w-none lg:text-[2.35rem] lg:leading-tight">
         {bag.brand} {bag.model}
@@ -325,25 +325,25 @@ const INK = { green: 'text-green', amber: 'text-amber', red: 'text-red' };
             explains why it matters. */}
         <dl class="overflow-hidden rounded-card border border-rule bg-surface">
           <div class="flex items-baseline justify-between gap-3 border-b border-rule px-5 py-3.5">
-            <dt class="min-w-0 text-[0.9375rem] text-muted">Outside, with wheels</dt>
+            <dt class="min-w-0 text-[0.9375rem] text-muted">Outside dimensions</dt>
             <dd class="shrink-0 whitespace-nowrap font-mono text-lg font-semibold tabular-nums" data-dims={JSON.stringify(bag.external_cm)}>{dims(bag.external_cm)} cm</dd>
           </div>
           {record.claimed_packing_cm && (
             <div class="flex items-baseline justify-between gap-3 border-b border-rule px-5 py-3.5">
-              <dt class="min-w-0 text-[0.9375rem] text-muted">Packing space inside</dt>
+              <dt class="min-w-0 text-[0.9375rem] text-muted">Packing dimensions</dt>
               <dd class="shrink-0 whitespace-nowrap font-mono text-[0.9375rem] tabular-nums text-muted" data-dims={JSON.stringify(record.claimed_packing_cm.v)}>{dims(record.claimed_packing_cm.v)} cm</dd>
             </div>
           )}
           {bag.weight_kg && (
             <div class="flex items-baseline justify-between gap-3 border-b border-rule px-5 py-3.5">
-              <dt class="min-w-0 text-[0.9375rem] text-muted">Weight, empty</dt>
+              <dt class="min-w-0 text-[0.9375rem] text-muted">Empty weight</dt>
               <dd class="shrink-0 whitespace-nowrap font-mono text-[0.9375rem] tabular-nums" data-kg={bag.weight_kg}>{bag.weight_kg} kg</dd>
             </div>
           )}
           {bag.expands_cm > 0 && (
             <div class="flex items-baseline justify-between gap-3 px-5 py-3.5">
               <dt class="min-w-0 text-[0.9375rem] text-muted">Expander adds</dt>
-              <dd class="shrink-0 whitespace-nowrap font-mono text-[0.9375rem] tabular-nums text-amber">+{bag.expands_cm} cm</dd>
+              <dd class="shrink-0 whitespace-nowrap font-mono text-[0.9375rem] tabular-nums text-amber"><span aria-hidden="true">+</span><span data-cm={bag.expands_cm}>{bag.expands_cm} cm</span></dd>
             </div>
           )}
         </dl>
@@ -460,7 +460,7 @@ const INK = { green: 'text-green', amber: 'text-amber', red: 'text-red' };
           <p class="mt-4 text-[2.25rem] font-bold leading-none tracking-tight tabular-nums">
             {cov.pass}<span class="text-muted">/{cov.of}</span>
           </p>
-          <p class="mt-1 text-[0.9375rem] text-ink-2">airlines it gets past</p>
+          <p class="mt-1 text-[0.9375rem] text-ink-2">airlines this bag fits</p>
           <span class="mt-3 block h-2 overflow-hidden rounded-full bg-surface-2">
             <span class={`block h-full rounded-full ${BAR[tone]}`} style={`width:${pct}%`}></span>
           </span>
@@ -486,7 +486,7 @@ const INK = { green: 'text-green', amber: 'text-amber', red: 'text-red' };
     </div>
 
     <section class="border-t border-rule py-10">
-      <h2 class="text-2xl font-semibold tracking-tight">Every airline we track</h2>
+      <h2 class="text-2xl font-semibold tracking-tight">Airline compatibility</h2>
       <p class="mt-2 max-w-[64ch] text-ink-2">
         On the cheapest economy fare each airline publishes. A different fare
         often changes the answer, which is what{' '}
@@ -581,7 +581,7 @@ const INK = { green: 'text-green', amber: 'text-amber', red: 'text-red' };
 
     {/* Straight from the mockup, and the most honest section on the site. */}
     <section class="border-t border-rule py-10">
-      <h2 class="text-2xl font-semibold tracking-tight">What we don't tell you</h2>
+      <h2 class="text-2xl font-semibold tracking-tight">Expert reviews</h2>
       <p class="mt-2 max-w-[64ch] text-ink-2">
         We check whether a bag fits. We don't review — and those are genuinely
         different jobs.
@@ -615,7 +615,7 @@ const INK = { green: 'text-green', amber: 'text-amber', red: 'text-red' };
 
     {better.length > 0 && (
       <section class="border-t border-rule py-10">
-        <h2 class="text-2xl font-semibold tracking-tight">Bags that get past more airlines</h2>
+        <h2 class="text-2xl font-semibold tracking-tight">Bags that fit more airlines</h2>
         <p class="mt-2 max-w-[64ch] text-ink-2">
           Only bags carrying the manufacturer's own overall figure appear here —
           we will not put a bag forward as an answer on someone else's tape

@@ -164,7 +164,7 @@ describe('the ladder reaches every surface that states a verdict', () => {
        "does it fit" — a measured envelope, three orthogonal views, a bag
        sliding into a frame. Shown where fit is not the question, it implies we
        measured something and found an answer. */
-    assert.match(client, /if \(!canDrawSizer\)/, 'the apparatus renders with nothing to compare');
+    assert.match(client, /if \(!canDrawSizer && !previewOnly\)/, 'the apparatus renders with nothing to compare');
     assert.match(client, /data-no-compare/, 'there is no stated finding to show in its place');
   });
 

@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
-import BagCard from '../components/BagCard.astro';
+import BagSilhouette from '../components/BagSilhouette.astro';
+import { createUnits } from '../ui/units.mjs';
+import '../styles/home.css';
 import { loadBags, loadCarriers, coverageStats } from '../lib/data.mjs';
 import { DIM_SOURCE } from '../engine/normalize.mjs';
 import { shelve } from '../lib/shelves.mjs';
@@ -11,6 +13,12 @@ const bags = await loadBags();
 const carriers = await loadCarriers();
 const shelves = shelve(bags, carriers);
 const stats = await coverageStats();
+const units = createUnits({ server: true });
+const featured = shelves[0].bags.filter((entry) => entry.promotable).slice(0, 3);
+const sources = {
+  [DIM_SOURCE.MAKER_OVERALL]: 'Manufacturer dimensions',
+  [DIM_SOURCE.MEASURED]: 'Measured by Sizer',
+};
 
 /* The number we can honestly stand behind: carriers the engine can actually
    answer for, not the number of files in data/carriers/. */
@@ -31,147 +39,116 @@ const onUnlabelled = rung(DIM_SOURCE.MAKER_UNSPECIFIED) + rung(DIM_SOURCE.MAKER_
 const onReview = rung(DIM_SOURCE.REVIEW);
 ---
 <Base
+  home
   title="Sizer — which carry-on actually fits your flight"
   description={`Airlines measure the outside of your bag — wheels and handle included. We use the manufacturer's own overall dimensions, never a reseller listing, and check them against ${answerable} airlines.`}
 >
-  <div class="mx-auto max-w-page px-6">
+  <div class="home-page">
+    <section class="home-hero">
+      <div class="home-hero-copy">
+        <h1>Measure twice.<br />Fly once.</h1>
+        <p class="home-intro">Find a carry-on that fits every leg of your trip.</p>
+        <p class="home-description">Check your bag against the rules for every airline and fare on your itinerary.</p>
+        <div class="home-actions">
+          <a href="/check/" class="home-primary hover:bg-blue">Check your trip <span aria-hidden="true">↗</span></a>
+          <a href="/bags/" class="home-link hover:text-blue">Explore bags <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="home-stats">
+          <span><strong>{answerable}</strong> airlines</span>
+          <span><strong>{bags.length}</strong> bags</span>
+          <span>Fare-specific rules</span>
+        </div>
+      </div>
+      <figure class="home-hero-figure">
+        <div class="home-hero-measurement">
+          <img src="/images/sizer-hero.webp" width="1100" height="1100" alt="Illustration of a graphite carry-on inside a brushed metal airline sizing frame" fetchpriority="high" />
+          <svg class="home-measurement-lines" viewBox="0 0 1100 1100" fill="none" aria-hidden="true">
+            <defs>
+              <marker id="hero-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto-start-reverse">
+                <path d="M0 0L5 3L0 6" stroke="currentColor" fill="none" />
+              </marker>
+            </defs>
+            <g class="home-witness-lines">
+              <path d="M106 150H218M106 976H223M225 982V1044M772 997V1044M795 998L816 1025M870 930L892 956" />
+            </g>
+            <g class="home-dimension-lines">
+              <path d="M123 510V155" marker-end="url(#hero-arrow)" />
+              <path d="M425 1026H225" marker-end="url(#hero-arrow)" />
+              <path d="M123 590V971" marker-end="url(#hero-arrow)" />
+              <path d="M570 1026H769" marker-end="url(#hero-arrow)" />
+              <path d="M816 1023L890 957" marker-start="url(#hero-arrow)" marker-end="url(#hero-arrow)" />
+            </g>
+          </svg>
+          <span class="home-dimension home-dimension-height" data-cm={55} title="Illustrative height">55 cm</span>
+          <span class="home-dimension home-dimension-width" data-cm={35} title="Illustrative width">35 cm</span>
+          <span class="home-dimension home-dimension-depth" data-cm={20} title="Illustrative depth">20 cm</span>
+        </div>
+        <figcaption>Carry-on sizing frame · Example dimensions</figcaption>
+      </figure>
+    </section>
 
-    {/* SAY WHAT THIS IS BEFORE SAYING WHY IT IS GOOD.
-        The headline used to be "The same bag, three different sets of
-        dimensions" — a true and interesting thesis, and the wrong first
-        sentence. A visitor landing here has one question, "am I in the right
-        place", and that headline made them read four more lines to answer it.
-        An insight is what you EARN attention with; a service statement is what
-        you spend it on.
+    {featured.length > 0 && (
+      <section class="home-featured home-section">
+        <div class="home-section-heading">
+          <div>
+            <h2>Carry-ons that go further.</h2>
+            <p>Discover carry-ons ranked by how many airlines they can fly on.</p>
+          </div>
+          <a href="/bags/" class="home-link hover:text-blue">Explore all bags <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="home-catalogue">
+          {featured.map(({ bag, coverage }) => (
+            <article class="home-product">
+              <a href={`/bags/${bag.slug}/`} class="home-product-link hover:text-blue">
+                <div class="home-product-drawing" aria-hidden="true">
+                  <BagSilhouette type={bag.type ?? bag.record?.type} class="home-bag-icon" />
+                </div>
+                <div class="home-product-info">
+                  <p class="home-brand">{bag.brand}</p>
+                  <h3>{bag.model}</h3>
+                  <p class="home-spec" data-dims={JSON.stringify(bag.external_cm)}>{units.dims(bag.external_cm)}</p>
+                  {bag.weight_kg && <p class="home-spec" data-kg={bag.weight_kg}>{units.mass(bag.weight_kg)} kg</p>}
+                  <p class="home-source">{sources[bag.dim_source]}</p>
+                </div>
+                <div class="home-coverage">
+                  <strong>{Math.round(coverage.ratio * 100)}%</strong>
+                  <span>{coverage.pass}/{coverage.of} airlines</span>
+                </div>
+              </a>
+            </article>
+          ))}
+        </div>
+        <p class="home-caption">Fit scores reflect published overhead bag limits. Check your specific flights, as allowances can vary by fare and route.</p>
+      </section>
+    )}
 
-        So the thesis moves down to the section that argues it, and the top of
-        the page names the job: does a specific bag pass a specific airline's
-        gate. Everything that qualifies the answer — the manufacturer's figure,
-        fare by fare, the airline count — belongs in the sentence UNDER it,
-        where a reader who has already decided they are in the right place will
-        look for a reason to trust us. */}
-    <section class="pt-16 pb-12">
-      <h1 class="max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-        Will your carry-on{' '}
-        <span class="text-muted">actually fit?</span>
-      </h1>
-      <p class="mt-5 max-w-2xl text-lg text-ink-2">
-        Check any bag against {answerable} airlines, fare by fare — measured the
-        way airlines measure them, wheels and handle included.
-      </p>
-
-      {/* THREE DOORS, because there are three ways in and the reader arrives
-          already inside one of them: they own a bag, they are buying one, or
-          they have a trip booked. Naming all three is how someone recognises
-          themselves without reading a paragraph first. */}
-      <div class="mt-8 grid gap-3 sm:grid-cols-3">
-        <a
-          href="/check/"
-          class="group rounded-card border border-rule bg-surface p-4 no-underline shadow-panel hover:border-blue"
-        >
-          <span class="block font-semibold text-ink group-hover:text-blue">I have a bag</span>
-          <span class="mt-1 block text-[0.875rem] leading-snug text-muted">
-            Type its size in and check it against your flights.
-          </span>
-        </a>
-        <a
-          href="/bags/"
-          class="group rounded-card border border-rule bg-surface p-4 no-underline shadow-panel hover:border-blue"
-        >
-          <span class="block font-semibold text-ink group-hover:text-blue">I am buying one</span>
-          {/* NO COUNT. It said "Browse 57 bags", and a catalogue size is a
-              number that can only lose. Say it and a reader either finds it
-              small — next to marketplaces listing thousands — or does not care.
-              Neither reaction helps them, and the useful claim is the one after
-              the comma: these are RANKED, by something no marketplace ranks by.
-              Inventory is a boast; the ordering is the service.
-
-              "fit", not "clear", and matching the /bags headline word for word.
-              A door and the room behind it should say the same thing; a reader
-              who follows a link labelled one way and lands on a page labelled
-              another has to stop and check they arrived. */}
-          <span class="mt-1 block text-[0.875rem] leading-snug text-muted">
-            Bags ranked by how many airlines they can fly on.
-          </span>
-        </a>
-        {/* THIS DOOR OPENED A READING PAGE WHILE THE OTHER TWO OPENED TOOLS.
-            Frank: "the first two land a user in a place they expect, the third
-            lands them on the guide."
-
-            docs/15-sitemap.md already settled it — "the three doors are not nav
-            items, they're modes of /check" — so pointing at /guide was a
-            deviation rather than a gap. It became the wrong link the moment
-            /check was reordered to ask for flights first: the airline-first
-            mode this card describes is now literally how that page opens.
-
-            NOT an airline page. docs/10 concedes the policy lookup outright:
-            "ryanair carry on size" is unwinnable against Ryanair, who publish
-            it themselves. The airline is a qualifier on a bag question, never
-            the subject. /luggage-for/[carrier] is where that intent goes when
-            it ships; the guide stays linked from the thesis section below,
-            which is where someone reading rather than checking will find it. */}
-        <a
-          href="/check/"
-          class="group rounded-card border border-rule bg-surface p-4 no-underline shadow-panel hover:border-blue"
-        >
-          <span class="block font-semibold text-ink group-hover:text-blue">I am flying somewhere</span>
-          <span class="mt-1 block text-[0.875rem] leading-snug text-muted">
-            Add your flights and see what each one allows.
-          </span>
-        </a>
+    <section class="home-section home-entry">
+      <h2>What brings you here?</h2>
+      <div class="home-doors">
+        <a href="/check/" class="hover:text-blue"><strong>I already have a bag <span aria-hidden="true">↗</span></strong><p>See if your bag fits the flights you’re taking.</p></a>
+        <a href="/bags/" class="hover:text-blue"><strong>I’m shopping for a bag <span aria-hidden="true">↗</span></strong><p>Find a carry-on that works for the way you travel.</p></a>
+        <a href="/check/" class="hover:text-blue"><strong>I’m planning a trip <span aria-hidden="true">↗</span></strong><p>Check the baggage rules for every flight on your itinerary.</p></a>
       </div>
     </section>
 
-    {/* THE THESIS, DEMOTED TO WHERE IT BELONGS. This is the reason to use
-        Sizer rather than the first thing a stranger should read. */}
-    <section class="border-t border-rule py-10">
-      <h2 class="max-w-3xl text-2xl font-semibold tracking-tight">
-        The same bag, three different sets of dimensions.
-      </h2>
-      <p class="mt-2 max-w-2xl text-ink-2">
-        Airlines measure the outside — wheels and handle included. Resellers and
-        marketplaces quote whichever figure they happened to get. We use the
-        manufacturer's own overall dimensions on every bag re reccomend.
-      </p>
-      {/* The guide's contextual home, now that it is no longer one of the three
-          doors. docs/15: reference pages are "linked contextually — that's where
-          someone actually wants them". Beside the thesis is where a reader who
-          is reading rather than checking has just arrived. */}
-      <p class="mt-3 flex flex-wrap gap-x-6 gap-y-1">
-        <a href="/methodology/" class="text-blue hover:text-blue-hover hover:underline underline-offset-2">Our Hmethodology →→</a>
-        <a href="/guide/" class="text-blue hover:text-blue-hover hover:underline underline-offset-2">The carry-on guide →</a>
-      </p>
+    <section class="home-section home-method">
+      <h2>Every dimension matters.</h2>
+      <div>
+        <p>A suitcase can fit perfectly on one flight and be too large for the next. We check its full outside measurements, including wheels and handles, so you can choose with confidence.</p>
+        <div class="home-method-links">
+          <a href="/methodology/" class="home-link hover:text-blue">Our research process ↗</a>
+          <a href="/guide/" class="home-link hover:text-blue">The carry-on guide ↗</a>
+        </div>
+      </div>
     </section>
-
-    {shelves.map((shelf) => shelf.bags.length > 0 && (
-      <section class="border-t border-rule py-10">
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 class="text-2xl font-semibold tracking-tight">{shelf.title}</h2>
-          <span class="font-mono text-[0.8125rem] text-muted">{shelf.bags.length} bags</span>
-        </div>
-        <p class="mt-1 max-w-2xl text-ink-2">{shelf.blurb}</p>
-
-        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {shelf.bags.slice(0, 6).map(({ bag, coverage }) => (
-            <BagCard bag={bag} coverage={coverage} />
-          ))}
-        </div>
-
-        {shelf.bags.length > 6 && (
-          <p class="mt-4">
-            <a href="/bags/" class="text-blue hover:text-blue-hover hover:underline underline-offset-2">See all {shelf.bags.length} →</a>
-          </p>
-        )}
-      </section>
-    ))}
 
     {/* The release gate (docs/19): a bag may only be RECOMMENDED on the
         manufacturer's own overall figure. Most of the catalogue is still on a
         review publication's measurement, so rather than quietly promote anyway,
         the page names the split. It disappears on its own as sources improve. */}
     {stats.bags_promotable < stats.bags_sized && (
-      <section class="mb-16 rounded-card border border-amber/30 bg-amber-wash p-5">
-        <h2 class="font-semibold text-amber">Where these numbers come from</h2>
+      <section class="home-section home-research">
+        <h2 class="home-research-title">Where we get our measurements</h2>
         {/* A TABLE, BECAUSE THIS IS A PARTITION AND PROSE HID THAT.
             Frank: "formatted as a paragraph is hard to scan and seems less
             trustworthy." Both halves are right, and the second follows from
@@ -197,43 +174,39 @@ const onReview = rung(DIM_SOURCE.REVIEW);
             summary and the full explanation should look like the same
             argument, not two different ones. */}
         <p class="mt-2 max-w-3xl text-[0.9375rem] text-ink-2">
-          Every one of the {bags.length} bags here sits on exactly one source.
-          Only the first can be put forward as an answer.
+          We’ve researched the dimensions of {bags.length} bags. We recommend bags with documented outside dimensions, including wheels and handles.
         </p>
 
         <div class="mt-3 overflow-x-auto">
           <table class="w-full max-w-2xl text-left text-[0.9375rem]">
             <thead class="text-[0.8125rem] text-muted">
               <tr>
-                <th class="py-2 pr-3 font-medium">Where the size came from</th>
+                <th class="py-2 pr-3 font-medium">Measurement source</th>
                 <th class="py-2 pr-3 text-right font-medium">Bags</th>
                 <th class="py-2 text-right font-medium">Recommended</th>
               </tr>
             </thead>
             <tbody class="align-top">
-              <tr class="border-t border-amber/25">
+              <tr class="border-t border-rule">
                 <td class="py-2 pr-3">
-                  The manufacturer's own outside figure
-                  <span class="block text-[0.8125rem] text-muted">wheels and handle included</span>
+                  Documented outside dimensions <span class="block text-[0.8125rem] text-muted">Published by the brand or measured by Sizer</span>
                 </td>
                 <td class="py-2 pr-3 text-right font-mono tabular-nums">{onOverall}</td>
                 <td class="py-2 text-right font-semibold">Yes</td>
               </tr>
               {onUnlabelled > 0 && (
-                <tr class="border-t border-amber/25">
+                <tr class="border-t border-rule">
                   <td class="py-2 pr-3">
-                    One manufacturer figure, unlabelled
-                    <span class="block text-[0.8125rem] text-muted">outside or space inside — they do not say, so we cannot tell whether wheels are counted</span>
+                    Dimensions without a clear measurement method <span class="block text-[0.8125rem] text-muted">The brand does not specify whether wheels and handles are included.</span>
                   </td>
                   <td class="py-2 pr-3 text-right font-mono tabular-nums">{onUnlabelled}</td>
                   <td class="py-2 text-right text-muted">No</td>
                 </tr>
               )}
               {onReview > 0 && (
-                <tr class="border-t border-amber/25">
+                <tr class="border-t border-rule">
                   <td class="py-2 pr-3">
-                    A review publication measured it
-                    <span class="block text-[0.8125rem] text-muted">attributed on the bag's own card</span>
+                    Independent review measurements <span class="block text-[0.8125rem] text-muted">The source is linked on each bag’s page.</span>
                   </td>
                   <td class="py-2 pr-3 text-right font-mono tabular-nums">{onReview}</td>
                   <td class="py-2 text-right text-muted">No</td>
@@ -250,14 +223,13 @@ const onReview = rung(DIM_SOURCE.REVIEW);
         </div>
 
         <p class="mt-3 max-w-3xl text-[0.9375rem] text-ink-2">
-          We never take a size from a reseller or marketplace listing.
+          You can find the original source on each bag’s details page.
           {stats.carriers_researched < stats.carriers_total && (
-            <> Of {stats.carriers_total} airlines, {stats.carriers_researched} have
-            had their published allowances read from source.</>
+            <>  We’ve checked the published baggage rules of {stats.carriers_researched} of {stats.carriers_total} airlines.</>
           )}
         </p>
         <p class="mt-4 text-[0.9375rem]">        
-          <a href="/methodology/" class="text-blue hover:text-blue-hover hover:underline underline-offset-2">Our methodology →</a>
+          <a href="/methodology/" class="home-link hover:text-blue">Read our methodology ↗</a>
         </p>
       </section>
     )}

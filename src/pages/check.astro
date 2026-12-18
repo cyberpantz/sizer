@@ -29,17 +29,17 @@ const RISK = [
   {
     id: 'strict',
     label: 'Strict',
-    why: 'We ignore how relaxed an airline usually is and go by the published limit alone. Fewer nasty surprises, more bags ruled out.',
+    why: 'We ignore how relaxed an airline usually is and go by the published limit alone. A conservative choice for peace of mind.',
   },
   {
     id: 'balanced',
     label: 'Balanced',
-    why: 'We weigh the published limit against how often that airline actually checks. This is what most people want.',
+    why: 'Consider the published size limit alongside the airline’s enforcement rating.',
   },
   {
     id: 'chance',
     label: "I'll chance it",
-    why: "We still show you what's over the limit, but flag the cases where the airline rarely looks. Your call, made with the facts.",
+    why: "See where small differences may be tolerated, with the published limits and risks clearly shown.",
   },
 ];
 ---
@@ -49,14 +49,12 @@ const RISK = [
 >
   <div class="mx-auto max-w-page px-6">
 
-    <section class="pt-10 pb-7">
+    <section class="pt-12 pb-9">
       <h1 class="max-w-[20ch] text-4xl font-semibold leading-[1.12] tracking-tight sm:text-[2.6rem]">
         Check your whole trip
       </h1>
       <p class="mt-2.5 max-w-[62ch] text-lg text-ink-2">
-        One leg being fine doesn't mean the trip is. Add every flight and we'll
-        tell you which one decides, and the biggest bag that survives all of
-        them.
+        Plan for every leg of your journey. Add your flights and bags to see what fits, which flight has the tightest limit, and your best options.
       </p>
     </section>
 
@@ -75,7 +73,7 @@ const RISK = [
         Loading {answerable} airlines…
       </div>
 
-      <div data-ui hidden class="grid items-start gap-7 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <div data-ui hidden class="grid items-start gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
 
         <div>
           {/* FLIGHTS FIRST, AND THAT IS AN ARGUMENT ABOUT WHAT IS KNOWABLE.
@@ -103,7 +101,7 @@ const RISK = [
           <section class="rounded-card border border-rule bg-surface shadow-panel">
             <div class="border-b border-rule px-5 py-4">
               <h2 class="text-lg font-semibold">Your flights</h2>
-              <p class="mt-0.5 text-[0.9375rem] text-muted">Every leg, in order. The strictest one wins.</p>
+              <p class="mt-0.5 text-[0.9375rem] text-muted">Add each flight and the fare you booked.</p>
             </div>
             <div class="relative z-20 px-5 pt-4 pb-[1.125rem]" data-legbox></div>
           </section>
@@ -118,7 +116,7 @@ const RISK = [
                   now defaults to the personal role, and the piece check counts
                   them against what the fare grants. The panel was describing a
                   behaviour it no longer had. */}
-              <p class="mt-0.5 text-[0.9375rem] text-muted">Everything you are taking on board.</p>
+              <p class="mt-0.5 text-[0.9375rem] text-muted">Add the bags you plan to take on board.</p>
             </div>
             <div class="relative z-10 px-5 pt-4 pb-[1.125rem]" data-bagbox></div>
           </section>
@@ -1635,9 +1633,7 @@ const RISK = [
     if (!legs.length) {
       el('[data-answer]').innerHTML = emptyPanel(
         'Start with your flights',
-        `Add every leg and the fare you booked. The fare decides more than the bag does —
-         on some tickets there is no cabin bag at any size, and we can tell you that
-         before you go looking for a suitcase.`,
+        `Add every leg and the fare you booked. Some fares include no cabin bag at any size. We’ll check what your ticket includes before comparing your bags.`,
         'flights'
       );
       return;
@@ -1646,8 +1642,7 @@ const RISK = [
     if (!chosen.length) {
       el('[data-answer]').innerHTML = emptyPanel(
         'Now add your bags',
-        `We check each one against every leg, name the flight that decides the trip, and
-         draw the biggest bag that survives all of them.`,
+        `We’ll compare each bag with every flight and show you the tightest size limit on your itinerary.`,
         'bags'
       );
       return;

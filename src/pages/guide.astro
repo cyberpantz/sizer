@@ -113,14 +113,14 @@ const FIGURE_W = cursor;
   description={`What actually goes wrong at a boarding gate, and what to do about each one. Every figure computed from ${f.answerable} airlines we can answer for.`}
 >
   <div class="mx-auto max-w-page px-6">
-    <div class="grid items-start gap-12 pt-10 lg:grid-cols-[13rem_minmax(0,1fr)]">
+    <div class="guide-layout grid items-start gap-12 pt-12 lg:grid-cols-[13rem_minmax(0,1fr)]">
 
       {/* Contents rail. Sticky on wide screens, a plain list on narrow ones —
           a long article without one is a wall, and this page is meant to be
           returned to and linked into by section. */}
       <aside class="lg:sticky lg:top-6">
         <p class="text-[0.8125rem] font-semibold text-muted">On this page</p>
-        <nav class="mt-2 flex flex-col">
+        <nav aria-label="Guide contents" class="mt-2 flex flex-col">
           {SECTIONS.map(([id, label], i) => (
             <a
               href={`#${id}`}
@@ -139,8 +139,7 @@ const FIGURE_W = cursor;
           Why bags get stopped at the gate
         </h1>
         <p class="mt-4 text-xl text-ink-2">
-          Almost none of it is because people failed to read the rules. Here is
-          what actually goes wrong, and what to do about each one.
+          Understand airline size limits, measure your bag accurately, and travel with more confidence.
         </p>
         <p class="mt-4 font-mono text-[0.875rem] text-muted">
           Every figure below is computed from {f.carriers} airlines and{' '}

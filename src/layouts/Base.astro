@@ -6,7 +6,7 @@ import '../styles/app.css';
 /* Biome's .astro support is experimental and does not see template usage, so
    frontmatter props read as unused. Handled by an override in biome.json rather
    than by turning the rule off everywhere — it is a good rule in .mjs. */
-const { title, description } = Astro.props;
+const { title, description, home = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -33,8 +33,9 @@ const { title, description } = Astro.props;
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet" />
 </head>
-<body>
+<body class:list={[home && "sizer-home"]}>
   <Header />
   <main><slot /></main>
   <Footer />

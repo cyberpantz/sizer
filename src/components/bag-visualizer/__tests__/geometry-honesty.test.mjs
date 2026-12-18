@@ -628,7 +628,7 @@ describe('a remount leaves no trace of the previous fare', () => {
        rather than adding to it. An `else` would have worked today and rotted
        the next time a third case appeared. */
     const resetAt = src.indexOf('canvas.style.removeProperty');
-    const branchAt = src.indexOf('if (!canDrawSizer)');
+    const branchAt = src.indexOf('if (!canDrawSizer && !previewOnly)');
     assert.ok(resetAt > 0, 'the stage is no longer reset on mount');
     assert.ok(branchAt > 0, 'the no-compare branch has moved');
     assert.ok(resetAt < branchAt, 'the reset runs after the branch, so it undoes it');
@@ -636,7 +636,7 @@ describe('a remount leaves no trace of the previous fare', () => {
 
   test('everything the branch hides is un-hidden by the reset', () => {
     /* Each of these is a way the previous fare could bleed through. */
-    const reset = src.slice(src.indexOf('const stageParts'), src.indexOf('if (!canDrawSizer)'));
+    const reset = src.slice(src.indexOf('const stageParts'), src.indexOf('if (!canDrawSizer && !previewOnly)'));
     for (const [what, pattern] of [
       ['the finding panel', /panel\?\.setAttribute\('hidden'/],
       ['the view controls', /controls\?\.removeAttribute\('hidden'/],
@@ -706,7 +706,7 @@ describe('orbit turns the bag without fighting the presets', () => {
     /* Same rule as the rest of the stage: set the state, never inherit it. A
        reader who left the bag spinning for one fare should not find the next
        one already turning. */
-    const reset = src.slice(src.indexOf('const stageParts'), src.indexOf('if (!canDrawSizer)'));
+    const reset = src.slice(src.indexOf('const stageParts'), src.indexOf('if (!canDrawSizer && !previewOnly)'));
     assert.match(reset, /\[data-orbit-toggle\][\s\S]{0,60}aria-pressed', 'false'/, 'orbit survives a fare change');
     assert.match(reset, /bagScene\.envelope\.visible = false/, 'the envelope wireframe may still be showing');
   });
@@ -755,14 +755,10 @@ describe('the frame is square section and its corners close', () => {
     assert.doesNotMatch(src, /const rr = /, 'a second gauge is back');
   });
 
-  test('members reach the centre-line of what they meet', () => {
-    /* Overlapping by exactly the material they are made of is what closes a
-       corner. Stopping at the joint leaves a notch you can see. */
-    assert.match(
-      src,
-      /Math\.abs\(b - a\) \+ t \* 2/,
-      'members no longer extend to meet their neighbours'
-    );
+  test('members meet at cut faces without overlapping coplanar surfaces', () => {
+    assert.match(src, /Math\.abs\(b - a\)\)/, 'members extend beyond their cut faces');
+    assert.match(src, /member\(-w \/ 2, railY, -hd, w \/ 2, railY, -hd\)/);
+    assert.match(src, /member\(-hw, railY, -d \/ 2, -hw, railY, d \/ 2\)/);
   });
 
   test('the top frame still clears the published height', () => {

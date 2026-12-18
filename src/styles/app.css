@@ -14,15 +14,15 @@
    by checking which colour utilities appear on interactive elements — see
    docs/02-design-system.md. */
 @theme {
-  --color-paper: #fbf9f6;
-  --color-surface: #ffffff;
-  --color-surface-2: #f5f2ed;
-  --color-rule: #e7e2da;
-  --color-rule-strong: #c8c1b5;
+  --color-paper: #f8f6f1;
+  --color-surface: #fffefa;
+  --color-surface-2: #f0ede6;
+  --color-rule: #dcd7ce;
+  --color-rule-strong: #bfbab0;
 
-  --color-ink: #1c1a17;
-  --color-ink-2: #4c4741;
-  --color-muted: #736c63;
+  --color-ink: #202720;
+  --color-ink-2: #494942;
+  --color-muted: #66635c;
 
   /* Interactive. The only family permitted on a control. */
   --color-blue: #1d4e89;
@@ -47,7 +47,8 @@
   --color-red: #b3261e;
   --color-red-wash: #faecea;
 
-  --font-sans: Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Instrument Sans", Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Instrument Serif", Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   /* 72rem, fixed early and repeatedly re-specified. Keep it a token. */
@@ -55,15 +56,121 @@
 
   /* Panel elevation, from the mockups. Two steps only: a card at rest, and the
      same card lifted on hover. A third would be decoration. */
-  --shadow-panel: 0 1px 2px rgba(28, 26, 23, 0.04), 0 6px 20px -8px rgba(28, 26, 23, 0.1);
+  --shadow-panel: 0 1px 3px rgba(28, 26, 23, 0.045);
   --shadow-lift: 0 2px 4px rgba(28, 26, 23, 0.05), 0 12px 32px -10px rgba(28, 26, 23, 0.16);
 
-  --radius-card: 14px;
-  --radius-chip: 9px;
+  --radius-card: 5px;
+  --radius-chip: 3px;
 }
 
 @layer base {
   body {
     @apply bg-paper text-ink font-sans antialiased;
   }
+}
+
+
+/* Shared chrome and editorial type. The product screens keep their existing
+   layout widths and interactive structure. */
+.site-header { border: 0; background: transparent; }
+.site-header-inner, .site-footer-inner {
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.5rem, 6vw, 6rem);
+}
+.site-header-inner { min-height: 5rem; position: relative; }
+.site-header-inner::after {
+  content: "";
+  position: absolute;
+  inset: auto clamp(1.5rem, 6vw, 6rem) 0;
+  border-bottom: 1px solid var(--color-rule-strong);
+}
+.site-wordmark { font-size: 1.7rem; font-weight: 600; letter-spacing: -.055em; }
+.site-logo-mark {
+  display: inline-block;
+  width: 1rem;
+  height: .65rem;
+  margin-left: .45rem;
+  border: 1.5px solid #a44e32;
+  border-top: 0;
+  vertical-align: .12em;
+}
+.site-logo-mark::after {
+  content: "";
+  display: block;
+  width: 1.5px;
+  height: .95rem;
+  margin: -.4rem auto 0;
+  background: #a44e32;
+}
+.site-footer { border-top: 0; }
+.site-footer-inner { position: relative; padding-top: 1.7rem; }
+.site-footer-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0 clamp(1.5rem, 6vw, 6rem) auto;
+  border-top: 1px solid var(--color-rule-strong);
+}
+.site-footer a { text-decoration: none; }
+.site-footer a:hover { text-decoration: underline; }
+body:not(.sizer-home) main h1 {
+  font-size: clamp(2.35rem, 4.1vw, 4.15rem);
+  font-weight: 400;
+  line-height: 1.07;
+  letter-spacing: -.047em;
+}
+body:not(.sizer-home) main h2 { font-weight: 500; letter-spacing: -.025em; }
+body:not(.sizer-home) main :is(article, section) > h3 { letter-spacing: -.015em; }
+:is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 3px;
+}
+@media (min-width: 760px) {
+  .site-header-inner { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .site-header-inner > div:last-child { justify-self: end; }
+}
+
+/* Product cards use the same restrained line art and numeric hierarchy as
+   the homepage, with extra room for the complete specifications. */
+.catalogue-card { border-radius: 0; border-inline: 0; background: transparent; height: 100%; }
+.catalogue-card-drawing { background: transparent; min-height: 7rem; color: var(--color-ink-2); }
+.catalogue-card-drawing svg { stroke-width: 1.25; }
+.catalogue-card-coverage { display: flex; gap: .75rem; align-items: baseline; }
+.catalogue-card-coverage strong { font-family: var(--font-display); font-size: 2.65rem; line-height: 1; font-weight: 400; }
+.catalogue-card-coverage span { font-family: var(--font-mono); font-size: .75rem; }
+[data-filters] button[data-filter] { border-width: 1px; border-radius: 3px; }
+[data-check] section.rounded-card { border-radius: 4px; box-shadow: none; }
+[data-check] section.rounded-card > div:first-child { padding-block: 1.05rem; }
+
+.guide-layout aside nav {
+  border-top: 1px solid var(--color-rule);
+  padding-top: .6rem;
+}
+.guide-layout article > h2 {
+  border-top: 1px solid var(--color-rule);
+  padding-top: 1.8rem;
+}
+.guide-layout article p {
+  line-height: 1.7;
+}
+[data-viz-stage-col], [data-viz-picker] {
+  box-shadow: none;
+}
+[data-answer] > .space-y-4 > div.rounded-card {
+  box-shadow: none;
+}
+
+.preview-caption {
+  display: none;
+}
+[data-bag-visualizer][data-preview="true"][data-ready="true"] .preview-caption {
+  display: block;
+}
+
+
+[data-viz-stage-col] [data-stage] {
+  background: #f5f2ed;
+}
+[data-viz-stage-col] [data-viz-focus] {
+  cursor: default;
 }

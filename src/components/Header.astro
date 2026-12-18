@@ -41,12 +41,12 @@ const nav = [
     wordmark and units on top, the three links beneath, back to a single row
     from 640px up. Nothing is hidden and no label is shortened — with three
     items a hamburger would cost a tap to reveal what already fits. */}
-<header class="border-b border-rule bg-surface">
+<header class="site-header">
   <div
-    class="mx-auto max-w-page px-6 flex flex-wrap items-center gap-x-8 gap-y-3 py-3
+    class="site-header-inner flex flex-wrap items-center gap-x-8 gap-y-3 py-3
            sm:h-16 sm:flex-nowrap sm:py-0"
   >
-    <a href="/" class="font-bold text-lg tracking-tight text-ink no-underline hover:text-blue">Sizer</a>
+    <a href="/" class="site-wordmark text-ink no-underline hover:text-blue">sizer<span class="site-logo-mark" aria-hidden="true"></span></a>
 
     {/* order-last + w-full drops the nav onto its own line below 640px. */}
     <nav class="order-last flex w-full gap-6 sm:order-none sm:mr-auto sm:w-auto">

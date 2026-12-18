@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createBagGeometry } from './createBagGeometry';
 import { createBindingMarkers } from './createBindingMarkers';
 import { createMaterials } from './createMaterials';
-import { allowanceDimensions, createGateSizer } from './createGateSizer';
+import { allowanceDimensions, createGateSizer, STEEL_BASE_HEX } from './createGateSizer';
 import { createFitAnimation } from './fitAnimation';
 import { buildLimitsPanel, fmtCm } from './fitLimits';
 import { bindingPhysicalAxis, bandHex, evaluateFit } from './fitVisual';
@@ -74,7 +75,7 @@ const PRESETS: Record<Exclude<ViewPreset, 'default'> | 'default', { yaw: number;
 
 export type FitSession = BagVisualizerProps & {
   bag: Record<string, unknown>;
-  carrierRecord: Record<string, unknown>;
+  carrierRecord: Record<string, unknown> | null;
   fare: string;
   carrierName: string;
 };
@@ -92,8 +93,23 @@ export function initFitVisualizer(opts: InitOptions): () => void {
   const verdictEl = root.querySelector('[data-viz-verdict]') as HTMLElement | null;
   const statusEl = root.querySelector('[data-viz-status]') as HTMLElement | null;
 
-  const { bag, carrier, result } = evaluateFit(session.bag, session.carrierRecord, session.fare);
-  const allowance = allowanceDimensions(carrier.allowance?.max_cm ?? null);
+  const previewOnly = session.carrierRecord === null;
+  const comparison = session.carrierRecord
+    ? evaluateFit(session.bag, session.carrierRecord, session.fare)
+    : null;
+  const carrier = comparison?.carrier;
+  // The standalone model has no airline verdict. Keep all comparison state
+  // neutral until a real fare selection supplies an engine result.
+  const result = comparison?.result ?? {
+    unknown: true,
+    band: null,
+    dimension: null,
+    delta_cm: null,
+    basis: null,
+    no_cabin_bag: false,
+    not_flying: false,
+  };
+  const allowance = allowanceDimensions(carrier?.allowance?.max_cm ?? null);
   const bindingAxis = bindingPhysicalAxis(
     [session.dimensions.heightCm, session.dimensions.widthCm, session.dimensions.depthCm],
     result.dimension
@@ -151,8 +167,8 @@ export function initFitVisualizer(opts: InitOptions): () => void {
   const bagRig = new THREE.Group();
   const profile = deriveVisualProfile(session);
   const materials = createMaterials(profile.material, {
-    bodyOpacity: 0.78,
-    fitVisual: true,
+    bodyOpacity: previewOnly ? 1 : 0.78,
+    fitVisual: !previewOnly,
     fits: sizeVerdict(result),
   });
   const bagScene = createBagGeometry(session, profile, materials);
@@ -184,12 +200,22 @@ export function initFitVisualizer(opts: InitOptions): () => void {
   content.add(bagRig);
 
   let sizer: THREE.Group | null = null;
+  let steelEnvironment: THREE.WebGLRenderTarget | null = null;
   let bindingMarkers: THREE.Group | null = null;
   let fitAnim: ReturnType<typeof createFitAnimation> | null = null;
   const canDrawSizer =
     allowance && !result.unknown && result.basis !== 'linear' && !result.no_cabin_bag;
   if (canDrawSizer) {
     sizer = createGateSizer(allowance);
+    // Metal needs reflected studio light. Generate it once per mounted scene
+    // and apply it only to the stainless steel, not the bag or background.
+    const room = new RoomEnvironment();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    steelEnvironment = pmrem.fromScene(room, 0.04);
+    const frame = sizer.userData.frameMaterial as THREE.MeshPhysicalMaterial;
+    frame.envMap = steelEnvironment.texture;
+    room.dispose();
+    pmrem.dispose();
     content.add(sizer);
     if (bindingAxis && overflowCm > 0) {
       bindingMarkers = createBindingMarkers({
@@ -232,7 +258,7 @@ export function initFitVisualizer(opts: InitOptions): () => void {
     fits !== null && sizer
       ? ((sizer.userData.frameMaterial as THREE.MeshStandardMaterial) ?? null)
       : null;
-  const FRAME_BASE = new THREE.Color(0x74808d);
+  const FRAME_BASE = new THREE.Color(STEEL_BASE_HEX);
   const FRAME_ALARM = new THREE.Color(bandHex(fits ? 'clears' : 'wont'));
   /* Asymmetric, as everywhere else: a refusal is worth more of the frame than
      an approval. Telling someone their bag is fine when it is not costs them a
@@ -240,6 +266,8 @@ export function initFitVisualizer(opts: InitOptions): () => void {
   const alarmStrength = fits ? 0.75 : 1;
   if (alarmMaterial && reducedMotion) {
     alarmMaterial.color.copy(FRAME_BASE).lerp(FRAME_ALARM, alarmStrength);
+    alarmMaterial.emissive.copy(FRAME_ALARM);
+    alarmMaterial.emissiveIntensity = 0.12 * alarmStrength;
   }
 
   content.updateMatrixWorld(true);
@@ -290,7 +318,15 @@ export function initFitVisualizer(opts: InitOptions): () => void {
   const fill = new THREE.DirectionalLight(0xffffff, 0.35);
   fill.position.set(40, 30, 30);
   scene.add(fill);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.32));
+  scene.add(new THREE.AmbientLight(0xffffff, previewOnly ? 1.15 : 0.32));
+  if (previewOnly) {
+    key.intensity = 2.5;
+    fill.intensity = 0.85;
+    const rim = new THREE.DirectionalLight(0xfff4e6, 1.6);
+    rim.position.set(35, 55, -45);
+    scene.add(rim);
+    materials.body.color.lerp(new THREE.Color(0x9c9b8d), 0.38);
+  }
 
   /** The model's bounds with the rig UNROTATED — the one measurement that does
    *  not change as the view turns. */
@@ -389,7 +425,7 @@ export function initFitVisualizer(opts: InitOptions): () => void {
 
   function updateLimitsPanel() {
     const panel = root.querySelector('[data-limits-compare]');
-    if (!panel) return;
+    if (!panel || !comparison) return;
 
     const fareSelect = root.querySelector('[data-fare-select]') as HTMLSelectElement | null;
     const fareLabel =
@@ -397,8 +433,8 @@ export function initFitVisualizer(opts: InitOptions): () => void {
 
     const data = buildLimitsPanel({
       bagDims: session.dimensions,
-      carrier,
-      result,
+      carrier: comparison.carrier,
+      result: comparison.result,
       fareLabel,
     });
 
@@ -518,7 +554,7 @@ export function initFitVisualizer(opts: InitOptions): () => void {
   }
 
   function updateVerdictCopy() {
-    if (!verdictEl) return;
+    if (!verdictEl || previewOnly) return;
     if (result.not_flying) {
       /* Not alarming: a ceased airline is not a threat to the reader's bag,
          it is a fact about our data being out of date. */
@@ -687,6 +723,8 @@ export function initFitVisualizer(opts: InitOptions): () => void {
        * would be the worst thing on this page. */
       if (alarmMaterial) {
         alarmMaterial.color.copy(FRAME_BASE).lerp(FRAME_ALARM, seated * alarmStrength);
+        alarmMaterial.emissive.copy(FRAME_ALARM);
+        alarmMaterial.emissiveIntensity = 0.12 * seated * alarmStrength;
       }
     }
 
@@ -758,9 +796,11 @@ export function initFitVisualizer(opts: InitOptions): () => void {
   const focusTarget = root.querySelector('[data-viz-focus]') as HTMLElement;
   focusTarget?.addEventListener('keydown', onKeyDown);
 
-  for (const btn of root.querySelectorAll('[data-view]')) {
-    btn.addEventListener('click', () => setView(btn.getAttribute('data-view') as ViewPreset));
-  }
+  const viewButtons = Array.from(root.querySelectorAll('[data-view]'));
+  const onViewClick = (event: Event) => {
+    setView((event.currentTarget as HTMLElement).getAttribute('data-view') as ViewPreset);
+  };
+  for (const btn of viewButtons) btn.addEventListener('click', onViewClick);
 
   /* ORBIT — a continuous turn, not a fourth camera position.
    *
@@ -860,13 +900,17 @@ export function initFitVisualizer(opts: InitOptions): () => void {
      overlay pinned open and `data-binding-axis` on the root for whatever fare
      the reader picked next. */
   const overlayWrap = root.querySelector('[data-measure-overlay-wrap]') as HTMLElement | null;
+  if (previewOnly) overlayWrap?.style.setProperty('opacity', '1');
+  focusTarget?.setAttribute('aria-label', previewOnly
+    ? '3D bag model with outside dimensions. Press 1 for front, 2 for side, 3 for top.'
+    : '3D fit comparison. Hover for bag dimensions. Press 1 for front, 2 for side, 3 for top.');
   if (bindingAxis && overflowCm > 0) {
     root.dataset.bindingAxis = bindingAxis;
     if (overlayWrap) overlayWrap.style.opacity = '1';
   } else {
     delete root.dataset.bindingAxis;
     /* Back to the stylesheet's hover behaviour rather than a pinned value. */
-    overlayWrap?.style.removeProperty('opacity');
+    if (!previewOnly) overlayWrap?.style.removeProperty('opacity');
   }
   /* THE BADGE, ABOVE THE DRAWING IT LABELS.
    *
@@ -881,7 +925,7 @@ export function initFitVisualizer(opts: InitOptions): () => void {
    * mild version of anything. Both wear the neutral chip. */
   const badge = root.querySelector('[data-viz-badge-chip]') as HTMLElement | null;
   const badgeNote = root.querySelector('[data-viz-badge-note]') as HTMLElement | null;
-  if (badge) {
+  if (badge && !previewOnly) {
     badge.textContent = resultLabel(result);
     badge.classList.remove(...ALL_BAND_CHIP_CLASSES);
     /* RED FOR A FINDING THAT COSTS THE TRAVELLER; GREY FOR OUR OWN IGNORANCE.
@@ -905,7 +949,7 @@ export function initFitVisualizer(opts: InitOptions): () => void {
     else if (result.band) badge.classList.add(...BAND_CHIP[result.band]);
     else badge.classList.add('border-rule', 'bg-surface-2', 'text-ink-2');
   }
-  if (badgeNote) {
+  if (badgeNote && !previewOnly) {
     badgeNote.textContent = `${session.carrierName} · ${
       root.querySelector('[data-fare-select]')?.selectedOptions?.[0]?.textContent?.trim() ??
       session.fare.replace(/_/g, ' ')
@@ -961,7 +1005,7 @@ export function initFitVisualizer(opts: InitOptions): () => void {
   canvas.style.removeProperty('display');
   for (const el of root.querySelectorAll('[data-icon]')) el.setAttribute('hidden', '');
 
-  if (!canDrawSizer) {
+  if (!canDrawSizer && !previewOnly) {
     const panel = root.querySelector('[data-no-compare]') as HTMLElement | null;
     const title = root.querySelector('[data-no-compare-title]') as HTMLElement | null;
     const body = root.querySelector('[data-no-compare-body]') as HTMLElement | null;
@@ -981,11 +1025,11 @@ export function initFitVisualizer(opts: InitOptions): () => void {
           'Not "too big" — nothing is allowed in the overhead locker at any size, so your ' +
           'bag\u2019s dimensions do not come into it. A handbag gets the same answer.';
         if (note) {
-          note.textContent = carrier.allowances?.personal?.max_cm
+          note.textContent = carrier?.allowances?.personal?.max_cm
             ? `You do get an under-seat personal item: ${carrier.allowances.personal.max_cm.join(' \u00d7 ')} cm.`
             : '';
         }
-      } else if (result.basis === 'linear' || carrier.allowance?.linear_max_cm) {
+      } else if (result.basis === 'linear' || carrier?.allowance?.linear_max_cm) {
         showIcon('linear');
         title.textContent = `${session.carrierName} publishes a total, not a box.`;
         body.textContent =
@@ -1020,6 +1064,7 @@ export function initFitVisualizer(opts: InitOptions): () => void {
     io.disconnect();
     focusTarget?.removeEventListener('keydown', onKeyDown);
     orbitBtn?.removeEventListener('click', onOrbitToggle);
+    for (const btn of viewButtons) btn.removeEventListener('click', onViewClick);
     /* Stop the loop as well as the listener. A disposed component whose
        `orbiting` flag is still true would keep asking for frames through the
        render function's own tail call. */
@@ -1027,6 +1072,8 @@ export function initFitVisualizer(opts: InitOptions): () => void {
     cancelAnimationFrame(renderId);
     bagScene.dispose();
     materials.dispose();
+    sizer?.userData.frameGrain?.dispose();
+    steelEnvironment?.dispose();
     sizer?.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
         obj.geometry.dispose();

@@ -188,7 +188,7 @@ describe('a link and the page it opens agree', () => {
        we want to make. */
     const claim = 'how many airlines they can fly on';
     assert.match(bagsHeadline, new RegExp(claim, 'i'), `/bags headline: "${bagsHeadline}"`);
-    const card = home.slice(home.indexOf('href="/bags/"'), home.indexOf('href="/bags/"') + 700);
+    const card = home.slice(home.indexOf('class="home-section-heading"'));
     assert.match(card, new RegExp(claim, 'i'), 'the home page card promises something else');
   });
 });

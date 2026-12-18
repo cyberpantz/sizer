@@ -21,10 +21,17 @@ const body = page.replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
 const h1 = body.match(/<h1[\s\S]*?<\/h1>/)?.[0] ?? '';
 
 describe('the first thing on the page is the job', () => {
-  test('the headline asks the question the reader arrived with', () => {
+  test('the hero states the reader’s goal immediately', () => {
     assert.ok(h1, 'there is no h1');
-    const text = h1.replace(/<[^>]+>/g, ' ').replace(/\{'\s*'\}/g, ' ').replace(/\s+/g, ' ').trim();
-    assert.match(text, /\bfit\b/i, `the headline does not mention fitting: "${text}"`);
+    const text = h1
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\{'\s*'\}/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    assert.match(
+      body.slice(body.indexOf('</h1>'), body.indexOf('</h1>') + 250),
+      /carry-on that fits every leg/i
+    );
     assert.ok(text.length < 60, `the headline is a paragraph, not a headline: "${text}"`);
   });
 
@@ -32,7 +39,11 @@ describe('the first thing on the page is the job', () => {
     /* It is the reason to use Sizer rather than a competitor, which is a
        different job from telling a stranger what Sizer is. */
     assert.doesNotMatch(h1, /three different/, 'the thesis is back in the headline');
-    assert.match(body, /The same bag, three different sets of dimensions/, 'the thesis has been lost');
+    assert.match(
+      body,
+      /Every dimension matters/,
+      'the thesis has been lost'
+    );
   });
 });
 
@@ -69,7 +80,9 @@ describe('no figure on the page is typed by hand', () => {
        and a guard demanding `{stats.bags_sized} bags` would have made that
        edit look like a regression. So this checks the invariant instead: every
        count on the page comes from an expression, whichever counts survive. */
-    const literal = [...body.replace(/\{[^}]*\}/g, '§').matchAll(/\b\d[\d,.]*\s+(airlines?|bags?|carriers?)\b/g)];
+    const literal = [
+      ...body.replace(/\{[^}]*\}/g, '§').matchAll(/\b\d[\d,.]*\s+(airlines?|bags?|carriers?)\b/g),
+    ];
     assert.deepEqual(
       literal.map((m) => m[0]),
       [],

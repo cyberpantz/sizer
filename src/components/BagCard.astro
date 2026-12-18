@@ -21,22 +21,21 @@ const tone = ratio === null ? 'muted' : ratio >= 0.8 ? 'green' : ratio >= 0.4 ? 
    source text, so `text-${tone}` compiles to nothing at all and the card ships
    grey — a failure that looks like a design choice rather than a bug. */
 const INK = { green: 'text-green', amber: 'text-amber', red: 'text-red', muted: 'text-muted' };
-const FILL = { green: 'bg-green', amber: 'bg-amber', red: 'bg-red', muted: 'bg-rule-strong' };
 
 /* Where the operative figure came from, said in words rather than left to a
    footnote. The old card read "Not yet measured by us", which framed our own
    tape measure as the standard — and nobody is measuring bags (docs/19). What
    matters is whether this is the maker's OVERALL figure. */
 const SOURCE_NOTE = {
-  [DIM_SOURCE.MEASURED]: 'Measured by us.',
+  [DIM_SOURCE.MEASURED]: 'Measured by Sizer.',
   [DIM_SOURCE.MAKER_OVERALL]:
-    "The manufacturer's own figure for the outside — wheels and handle included.",
-  [DIM_SOURCE.REVIEW]: 'Measured by a review publication, not the manufacturer.',
+    "Manufacturer’s outside dimensions, including wheels and handles.",
+  [DIM_SOURCE.REVIEW]: 'Dimensions from an independent review.',
   [DIM_SOURCE.MAKER_UNSPECIFIED]:
-    "One figure from the manufacturer, which doesn't say whether wheels are in it.",
+    "Manufacturer dimensions without confirmation that wheels and handles are included.",
   [DIM_SOURCE.MAKER_PACKING]:
-    'The packing size. An airline measures the outside, so this runs small.',
-  [DIM_SOURCE.RESELLER]: 'A retail listing. We never decide a verdict on one.',
+    'Packing dimensions only. Full outside dimensions are unavailable.',
+  [DIM_SOURCE.RESELLER]: 'Dimensions from a retail listing.',
 };
 const note = SOURCE_NOTE[bag.dim_source] ?? null;
 
@@ -45,10 +44,10 @@ const note = SOURCE_NOTE[bag.dim_source] ?? null;
 const packing = bag.record?.claimed_packing_cm?.v ?? null;
 const gap = packing && packing.join() !== bag.external_cm.join() ? packing : null;
 ---
-<article class="group relative flex flex-col overflow-hidden rounded-card border border-rule bg-surface hover:border-rule-strong">
+<article class="catalogue-card group relative flex flex-col border border-rule hover:border-rule-strong">
 
   {/* Not a link, not a control — decoration with a status tint. */}
-  <div class={`grid min-h-[9rem] place-items-center bg-surface-2 p-6 ${INK[tone]}`} aria-hidden="true">
+  <div class="catalogue-card-drawing grid place-items-center p-4" aria-hidden="true">
     <BagSilhouette type={bag.type ?? bag.record?.type} class="h-24 w-auto" />
   </div>
 
@@ -71,16 +70,9 @@ const gap = packing && packing.join() !== bag.external_cm.join() ? packing : nul
 
     {coverage && (
       <div>
-        <div class="flex items-center gap-2">
-          <span class="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
-            <span
-              class={`block h-full rounded-full ${FILL[tone]}`}
-              style={`width:${Math.round(ratio * 100)}%`}
-            ></span>
-          </span>
-          <span class="font-mono text-[0.8125rem] text-ink-2">
-            {coverage.pass}/{coverage.of}
-          </span>
+        <div class="catalogue-card-coverage">
+          <strong class={INK[tone]}>{coverage.of ? Math.round(ratio * 100) + '%' : '—'}</strong>
+          <span>{coverage.pass}/{coverage.of} airlines</span>
         </div>
         {coverage.unknown > 0 && (
           <p class="mt-1 text-[0.75rem] text-muted">
