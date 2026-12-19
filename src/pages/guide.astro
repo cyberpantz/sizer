@@ -91,9 +91,9 @@ const dims = (cm) => cm.join(' × ');
    Geometry is computed here, not in the template: an expression complex enough
    to need a reduce() belongs in frontmatter where it can be read. */
 const CATEGORIES = [
-  { name: 'Personal item', cm: [40, 30, 20], caption: 'under the seat', color: 'green' },
-  { name: 'Cabin bag', cm: [55, 40, 23], caption: 'overhead bin', color: 'amber' },
-  { name: 'Checked bag', cm: [90, 75, 43], caption: 'the hold', color: 'blue' },
+  { name: 'Personal item', cm: [40, 30, 20], caption: 'under the seat' },
+  { name: 'Cabin bag', cm: [55, 40, 23], caption: 'overhead bin' },
+  { name: 'Checked bag', cm: [90, 75, 43], caption: 'the hold' },
 ];
 const SCALE = 150 / Math.max(...CATEGORIES.map((c) => c.cm[0]));
 const GAP = 40;
@@ -207,14 +207,14 @@ const FIGURE_W = cursor;
               <g>
                 <rect
                   x={c.x} y={c.y} width={c.w} height={c.h} rx="5"
-                  fill={`var(--color-${c.color}-wash)`}
-                  stroke={`var(--color-${c.color})`}
+                  fill="var(--color-surface-2)"
+                  stroke="var(--color-ink-2)"
                   stroke-width="2.5"
                 />
                 <text x={c.mid} y={c.y - 10} text-anchor="middle" font-size="13"
                   font-family="Figtree" fill="var(--color-muted)">{c.caption}</text>
                 <text x={c.mid} y={c.y + c.h / 2 + 4} text-anchor="middle" font-size="12.5"
-                  font-family="IBM Plex Mono" fill={`var(--color-${c.color})`}>{c.cm.join('×')}</text>
+                  font-family="IBM Plex Mono" fill="var(--color-ink)">{c.cm.join('×')}</text>
                 <text x={c.mid} y="232" text-anchor="middle" font-size="14" font-weight="600"
                   font-family="Figtree" fill="var(--color-ink)">{c.name}</text>
               </g>

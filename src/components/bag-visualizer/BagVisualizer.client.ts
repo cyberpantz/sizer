@@ -89,6 +89,8 @@ type InitOptions = {
 
 export function initFitVisualizer(opts: InitOptions): () => void {
   const { root, canvas, overlay, session } = opts;
+  const selectedUnit = document.documentElement.dataset.units;
+  if ((selectedUnit === 'cm' || selectedUnit === 'in') && units.unit !== selectedUnit) units.set(selectedUnit);
   const stage = root.querySelector('[data-stage]') as HTMLElement;
   const verdictEl = root.querySelector('[data-viz-verdict]') as HTMLElement | null;
   const statusEl = root.querySelector('[data-viz-status]') as HTMLElement | null;
@@ -887,6 +889,16 @@ export function initFitVisualizer(opts: InitOptions): () => void {
    * real box, and ResizeObserver above already watches it. */
   io.observe(stage);
 
+  const onUnitsChanged = (event: Event) => {
+    const unit = (event as CustomEvent<string>).detail;
+    if (unit !== 'cm' && unit !== 'in') return;
+    if (units.unit !== unit) units.set(unit);
+    updateLimitsPanel();
+    updateVerdictCopy();
+    scheduleRender();
+  };
+  document.addEventListener('sizer:units-changed', onUnitsChanged);
+
   fitCamera();
   applyView();
   updateLimitsPanel();
@@ -1060,6 +1072,7 @@ export function initFitVisualizer(opts: InitOptions): () => void {
 
   return () => {
     disposed = true;
+    document.removeEventListener('sizer:units-changed', onUnitsChanged);
     ro.disconnect();
     io.disconnect();
     focusTarget?.removeEventListener('keydown', onKeyDown);

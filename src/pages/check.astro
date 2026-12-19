@@ -331,7 +331,12 @@ const RISK = [
       });
     }
     U.onChange(draw);
-    draw();
+    document.addEventListener('sizer:units-changed', (event) => {
+      if (U.unit !== event.detail) U.set(event.detail);
+    });
+    const selectedUnit = document.documentElement.dataset.units;
+    if (selectedUnit && U.unit !== selectedUnit) U.set(selectedUnit);
+    else draw();
   }
 
   /* The trip lives in the URL, so "copy link" is a real feature rather than a
@@ -966,7 +971,7 @@ const RISK = [
           : ''
       }`;
     }
-    const over = `${esc(U.len(Math.abs(worst.result.delta_cm)))} ${esc(U.lenLabel())}`;
+    const over = esc(U.lenText(Math.abs(worst.result.delta_cm)));
     if (band === 'wont') {
       return `<b class="font-semibold text-ink">${name} on leg ${worst.i + 1}</b> is the one that stops you — ${over} too ${esc(worst.result.dimension)}. ${
         wont > 1
@@ -1001,7 +1006,7 @@ const RISK = [
             : x.result.no_personal_item
               ? 'no personal item on this fare'
               : delta > 0
-                ? `${esc(U.len(delta))} ${esc(U.lenLabel())} too ${esc(x.result.dimension)}`
+                ? `${esc(U.lenText(delta))} too ${esc(x.result.dimension)}`
                 : `${esc(U.lenText(Math.abs(delta)))} to spare`;
     const weight = x.result.advisories.find((a) => a.id === 'weight');
     return `<div class="grid grid-cols-[1.75rem_1fr_8.75rem_6.75rem] items-center gap-3 border-b border-rule px-4 py-3 last:border-b-0${
@@ -1237,9 +1242,9 @@ const RISK = [
        a bulging front pocket, a hard shell that will not squeeze. The two
        panels share a baseline and a vertical scale, so the depth panel is a
        true side view rather than a second unrelated chart. */
-    const H = 250;
+    const H = 280;
     const OX = 52; // origin x — room for the y-axis tick labels
-    const OY = H - 48; // origin y — room for the x-axis labels
+    const OY = H - 78; // origin y — room for the x-axis labels
     const TOP = 26; // headroom for the y arrowhead
     const PANEL_GAP = 34; // between the two elevations
     const ARROW = 22; // headroom past each x arrowhead
@@ -1277,19 +1282,20 @@ const RISK = [
        not an edge case: a bag 0.1 cm off the limit is the most interesting
        result this page produces, and it is exactly when the two numbers land on
        top of each other and become unreadable. */
-    const tick = (axis, cm, colour, shift = 0, originX = OX) => {
+    const tick = (axis, cm, colour, shift = 0, originX = OX, labelRow = 0, value = U.len(cm)) => {
       const at = cm * k;
       return axis === 'y'
         ? `<line x1="${OX - 4}" y1="${OY - at}" x2="${OX}" y2="${OY - at}" stroke="${colour}" stroke-width="1.5"/>
-           <text x="${OX - 7}" y="${OY - at + 3.5 + shift}" text-anchor="end" font-size="10.5" font-family="IBM Plex Mono" fill="${colour}">${esc(U.len(cm))}</text>`
+           <text x="${OX - 7}" y="${OY - at + 3.5 + shift}" text-anchor="end" font-size="10.5" font-family="IBM Plex Mono" fill="${colour}">${esc(value)}</text>`
         : `<line x1="${originX + at}" y1="${OY}" x2="${originX + at}" y2="${OY + 4}" stroke="${colour}" stroke-width="1.5"/>
-           <text x="${originX + at + shift}" y="${OY + 15}" text-anchor="middle" font-size="10.5" font-family="IBM Plex Mono" fill="${colour}">${esc(U.len(cm))}</text>`;
+           <text x="${originX + at}" y="${OY + 15 + labelRow * 15}" text-anchor="middle" font-size="10.5" font-family="IBM Plex Mono" fill="${colour}">${esc(value)}</text>`;
     };
 
     const nudge = (a, b, away) => (Math.abs(a - b) * k < 13 ? away : 0);
+    const axisValues = box.map((limit, i) => U.lenPair(bag[i], limit));
 
     const bar = (i) => {
-      const over = +(bag[i] - box[i]).toFixed(1);
+      const over = bag[i] - box[i];
       const widest = Math.max(bag[i], box[i]);
       const pct = (v) => `${(v / widest) * 100}%`;
       return `<div class="grid grid-cols-[7.5rem_1fr_5.5rem] items-center gap-3 py-2">
@@ -1300,8 +1306,8 @@ const RISK = [
           <span class="absolute inset-y-0 w-px bg-ink-2" style="left:${pct(box[i])}"></span>
         </span>
         <span class="text-right font-mono text-[0.8125rem] ${over > 0 ? 'text-red' : 'text-ink-2'}">${
-          over > 0 ? `+${esc(U.len(over))}` : esc(U.len(Math.abs(over)))
-        } ${esc(U.lenLabel())}</span>
+          over > 0 ? `+${esc(U.lenText(over))}` : esc(U.lenText(Math.abs(over)))
+        }</span>
       </div>`;
     };
 
@@ -1330,19 +1336,19 @@ const RISK = [
           <line x1="${DX}" y1="${OY}" x2="${DX}" y2="${TOP}" stroke="var(--color-ink-2)" stroke-width="1.5" stroke-opacity=".45"/>
           <line x1="${DX}" y1="${OY}" x2="${D_RIGHT}" y2="${OY}" stroke="var(--color-ink-2)" stroke-width="1.5" marker-end="url(#sizer-arrow)"/>
 
-          ${tick('y', box[0], 'var(--color-rule-strong)')}
-          ${tick('y', bag[0], stroke, nudge(bag[0], box[0], bag[0] > box[0] ? -11 : 11))}
-          ${tick('x', box[1], 'var(--color-rule-strong)')}
-          ${tick('x', bag[1], stroke, nudge(bag[1], box[1], bag[1] > box[1] ? 15 : -15))}
-          ${tick('x', box[2], 'var(--color-rule-strong)', 0, DX)}
-          ${tick('x', bag[2], stroke, nudge(bag[2], box[2], bag[2] > box[2] ? 15 : -15), DX)}
+          ${tick('y', box[0], 'var(--color-muted)', 0, OX, 0, axisValues[0][1])}
+          ${tick('y', bag[0], stroke, nudge(bag[0], box[0], bag[0] > box[0] ? -13 : 13), OX, 0, axisValues[0][0])}
+          ${tick('x', box[1], 'var(--color-muted)', 0, OX, 0, axisValues[1][1])}
+          ${tick('x', bag[1], stroke, 0, OX, 1, axisValues[1][0])}
+          ${tick('x', box[2], 'var(--color-muted)', 0, DX, 0, axisValues[2][1])}
+          ${tick('x', bag[2], stroke, 0, DX, 1, axisValues[2][0])}
 
-          <text x="14" y="${(OY + TOP) / 2}" font-size="11" font-family="Figtree" fill="var(--color-muted)"
+          <text x="14" y="${(OY + TOP) / 2}" font-size="11" font-family="Instrument Sans" fill="var(--color-muted)"
             text-anchor="middle" transform="rotate(-90 14 ${(OY + TOP) / 2})">longest side (${esc(U.lenLabel())})</text>
-          <text x="${(OX + RIGHT) / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-family="Figtree" fill="var(--color-muted)">second side</text>
-          <text x="${(DX + D_RIGHT) / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-family="Figtree" fill="var(--color-muted)">depth</text>
-          <text x="${OX}" y="${TOP - 9}" font-size="11.5" font-weight="600" font-family="Figtree" fill="var(--color-ink-2)">front</text>
-          <text x="${DX}" y="${TOP - 9}" font-size="11.5" font-weight="600" font-family="Figtree" fill="var(--color-ink-2)">side</text>
+          <text x="${(OX + RIGHT) / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-family="Instrument Sans" fill="var(--color-muted)">second side</text>
+          <text x="${(DX + D_RIGHT) / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-family="Instrument Sans" fill="var(--color-muted)">depth</text>
+          <text x="${OX}" y="${TOP - 9}" font-size="11.5" font-weight="600" font-family="Instrument Sans" fill="var(--color-ink-2)">front</text>
+          <text x="${DX}" y="${TOP - 9}" font-size="11.5" font-weight="600" font-family="Instrument Sans" fill="var(--color-ink-2)">side</text>
         </svg>
         <div class="min-w-[19rem] flex-1">
           ${[0, 1, 2].map(bar).join('')}

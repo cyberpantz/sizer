@@ -17,6 +17,8 @@ import {
   strictnessIcon,
 } from '../../ui/strictness.mjs';
 import { resultLabel } from '../../ui/verdict.mjs';
+import { createUnits } from '../../ui/units.mjs';
+const displayUnits = createUnits({ server: true });
 
 /* The bag page, from mockup/bag.html.
 
@@ -543,9 +545,10 @@ const INK = { green: 'text-green', amber: 'text-amber', red: 'text-red' };
                     ? 'not researched'
                     : result.no_cabin_bag
                       ? 'no cabin bag'
-                      : result.delta_cm > 0
-                        ? `${result.delta_cm} cm too ${result.dimension}`
-                        : `${Math.abs(result.delta_cm)} cm to spare`}
+                      : <>
+                          <span data-cm={Math.abs(result.delta_cm)} data-margin>{displayUnits.lenText(Math.abs(result.delta_cm))}</span>
+                          {result.delta_cm > 0 ? ` too ${result.dimension}` : ' to spare'}
+                        </>}
                 </span>
                 {/* whitespace-nowrap so a label can never wrap inside its
                     pill, whatever wording we settle on. The column is sized
